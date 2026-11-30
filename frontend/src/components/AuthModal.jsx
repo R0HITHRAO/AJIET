@@ -140,11 +140,11 @@ export default function AuthModal({ isOpen, initialMode = 'login', locked = fals
       {locked && (
         <>
           <div className="absolute inset-0 hero-grid-overlay pointer-events-none opacity-60" />
-          <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full bg-teal-400/20 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-32 left-10 w-80 h-80 rounded-full bg-amber-400/12 blur-3xl pointer-events-none" />
+          <div className="animate-orb-a absolute -top-32 -right-24 w-96 h-96 rounded-full bg-teal-400/20 blur-3xl pointer-events-none" />
+          <div className="animate-orb-b absolute -bottom-32 left-10 w-80 h-80 rounded-full bg-amber-400/12 blur-3xl pointer-events-none" />
         </>
       )}
-      <div className="relative animate-modal-in bg-white rounded-3xl border border-white/25 ring-1 ring-slate-900/5 shadow-[0_28px_70px_-15px_rgba(11,18,34,0.62)] max-w-md w-full overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div className="relative animate-modal-in bg-white dark:bg-slate-900 rounded-3xl border border-white/25 dark:border-slate-700/70 ring-1 ring-slate-900/5 dark:ring-white/10 shadow-[0_28px_70px_-15px_rgba(11,18,34,0.62)] max-w-md w-full overflow-hidden max-h-[92vh] overflow-y-auto">
         {/* Header */}
         <div className="hero-mesh text-white px-6 py-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -179,12 +179,14 @@ export default function AuthModal({ isOpen, initialMode = 'login', locked = fals
         {/* Mode Switcher */}
         {mode !== 'forgot' && (
           <div className="px-6 pt-5">
-            <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100">
+            <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
               <button
                 type="button"
                 onClick={() => switchMode('login')}
                 className={`py-2 rounded-lg text-xs font-semibold transition ${
-                  mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                  mode === 'login'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Sign In
@@ -193,7 +195,9 @@ export default function AuthModal({ isOpen, initialMode = 'login', locked = fals
                 type="button"
                 onClick={() => switchMode('register')}
                 className={`py-2 rounded-lg text-xs font-semibold transition ${
-                  mode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                  mode === 'register'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                    : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 Register
@@ -204,13 +208,13 @@ export default function AuthModal({ isOpen, initialMode = 'login', locked = fals
 
         <div className="p-6 space-y-4">
           {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-medium text-red-700">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 text-xs font-medium text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
           {info && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800 flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-xs font-medium text-emerald-800 dark:text-emerald-300 flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
               <span>{info}</span>
             </div>
           )}
@@ -234,7 +238,7 @@ export default function AuthModal({ isOpen, initialMode = 'login', locked = fals
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Password
                   </label>
                   <button
@@ -243,7 +247,7 @@ export default function AuthModal({ isOpen, initialMode = 'login', locked = fals
                       setForgotForm({ ...forgotForm, email: loginForm.email });
                       switchMode('forgot');
                     }}
-                    className="text-xs font-semibold text-emerald-700 hover:underline"
+                    className="text-xs font-semibold text-emerald-700 dark:text-teal-400 hover:underline"
                   >
                     Forgot password?
                   </button>
