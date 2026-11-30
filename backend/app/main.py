@@ -39,6 +39,7 @@ from .config import (
 from .db import db_manager
 from .ml_engine import forecast_engine
 from .models import (
+    AdminUserRoleUpdateRequest,
     BatchOptimizationRequest,
     EmailConfigRequest,
     ForecastRequest,
@@ -123,6 +124,13 @@ KITCHEN_MANAGER_MUTATION_PREFIXES = (
 
 def _enforce_role_permissions(method: str, path: str, user: dict[str, Any]) -> None:
     role = user.get("role")
+    if path.startswith("/api/admin/users"):
+        if role != "Admin":
+            raise HTTPException(
+                status_code=403,
+                detail="Access restricted: System Admin role required to manage user accounts.",
+            )
+        return
     # Kitchen dish shortage alerts: kitchen staff views/creates/resolves; only Manager/Admin responds with customer count
     if path.startswith("/api/kitchen-alerts"):
         if path.endswith("/respond") and method == "PATCH":
@@ -1201,6 +1209,52 @@ def resolve_kitchen_alert(alert_id: str) -> dict[str, Any]:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     col.update_one({"alert_id": alert_id}, {"$set": {"status": "Resolved", "resolved_at": now}})
     return {"alert": col.find_one({"alert_id": alert_id})}
+
+
+@app.get("/api/admin/users")
+def list_admin_users() -> dict[str, Any]:
+    users = sorted(
+        (public_user(u) for u in db_manager.collection("users").find()),
+        key=lambda u: str(u.get("created_at") or ""),
+        reverse=True,
+    )
+    role_counts: dict[str, int] = {}
+    for u in users:
+        r = u.get("role", "Kitchen Manager")
+        role_counts[r] = role_counts.get(r, 0) + 1
+    return {"users": users, "total": len(users), "role_counts": role_counts}
+
+
+@app.patch("/api/admin/users/{user_id}/role")
+def update_admin_user_role(
+    user_id: str, payload: AdminUserRoleUpdateRequest, request: Request
+) -> dict[str, Any]:
+    col = db_manager.collection("users")
+    target = col.find_one({"user_id": user_id})
+    if not target:
+        raise HTTPException(status_code=404, detail="User account not found")
+    actor = getattr(request.state, "user", {}) or {}
+    if target.get("user_id") == actor.get("user_id") and payload.role != "Admin":
+        raise HTTPException(
+            status_code=400, detail="Cannot demote your own active Admin account."
+        )
+    col.update_one({"user_id": user_id}, {"$set": {"role": payload.role}})
+    return {"user": public_user(col.find_one({"user_id": user_id}))}
+
+
+@app.delete("/api/admin/users/{user_id}")
+def delete_admin_user(user_id: str, request: Request) -> dict[str, Any]:
+    col = db_manager.collection("users")
+    target = col.find_one({"user_id": user_id})
+    if not target:
+        raise HTTPException(status_code=404, detail="User account not found")
+    actor = getattr(request.state, "user", {}) or {}
+    if target.get("user_id") == actor.get("user_id"):
+        raise HTTPException(
+            status_code=400, detail="Cannot delete your own active Admin account."
+        )
+    col.delete_many({"user_id": user_id})
+    return {"deleted": True, "user_id": user_id}
 
 
 @app.post("/api/admin/reset-demo")
