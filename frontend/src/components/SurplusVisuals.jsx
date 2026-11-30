@@ -58,7 +58,7 @@ export const ProximityRadar = memo(function ProximityRadar({ kitchen, ngos, high
   const activeEntry = sortedNgos.find((p) => p.ngo.ngo_id === activeId) || sortedNgos[0];
 
   return (
-    <div className="card-surface p-5 bg-[#0b1222] text-white border border-slate-700/60 space-y-4">
+    <div className="rounded-[1.125rem] p-5 bg-[#0b1222] text-white border border-slate-700/60 shadow-[0_16px_42px_-16px_rgba(11,18,34,0.5)] space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
@@ -82,10 +82,23 @@ export const ProximityRadar = memo(function ProximityRadar({ kitchen, ngos, high
               <stop offset="55%" stopColor="#0f172a" stopOpacity="0.06" />
               <stop offset="100%" stopColor="#0b1222" stopOpacity="0" />
             </radialGradient>
+            <linearGradient id="radarSweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0.01" />
+            </linearGradient>
           </defs>
 
           {/* Ambient radar sweep backdrop */}
           <circle cx={cx} cy={cy} r={maxR + 12} fill="url(#radarField)" />
+          <g className="radar-sweep" style={{ transformOrigin: `${cx}px ${cy}px` }}>
+            <path
+              d={`M ${cx} ${cy} L ${cx} ${cy - maxR} A ${maxR} ${maxR} 0 0 1 ${(cx + maxR * 0.76).toFixed(1)} ${(
+                cy -
+                maxR * 0.65
+              ).toFixed(1)} Z`}
+              fill="url(#radarSweepGrad)"
+            />
+          </g>
 
           {/* Crosshair Axes + Cardinal Markers */}
           <line x1={cx - maxR - 10} y1={cy} x2={cx + maxR + 10} y2={cy} stroke="#1e293b" strokeWidth="1" />
@@ -188,6 +201,16 @@ export const ProximityRadar = memo(function ProximityRadar({ kitchen, ngos, high
           })}
 
           {/* Central Kitchen Hub Marker */}
+          <circle
+            cx={cx}
+            cy={cy}
+            r="14"
+            fill="none"
+            stroke="#f59e0b"
+            strokeWidth="1.5"
+            className="radar-ping"
+            style={{ transformOrigin: `${cx}px ${cy}px` }}
+          />
           <circle cx={cx} cy={cy} r="13" fill="#f59e0b" fillOpacity="0.18" />
           <circle cx={cx} cy={cy} r="6.5" fill="#f59e0b" stroke="#ffffff" strokeWidth="2" />
           <text
@@ -300,8 +323,12 @@ const STORAGE_LABELS = {
 export function SafetyHandoverSlipModal({ slip, onClose }) {
   if (!slip) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="animate-modal-in my-auto bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="animate-modal-in my-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700/80 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4"
+      >
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
