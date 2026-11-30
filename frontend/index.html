@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Nourish AI — Smart Kitchen Management &amp; Food Redistribution</title>
+    <script>
+      try {
+        if (localStorage.getItem('nourish_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -11,7 +18,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-950">
+  <body class="text-slate-900 dark:text-slate-100 antialiased selection:bg-emerald-100 selection:text-emerald-950 dark:selection:bg-teal-900 dark:selection:text-teal-100 transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
