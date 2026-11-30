@@ -1,6 +1,8 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Activity,
   BellRing,
+  Brain,
   ChefHat,
   ClipboardCheck,
   FlaskConical,
@@ -11,9 +13,11 @@ import {
   Menu,
   Package,
   RotateCcw,
+  ShieldCheck,
   Sprout,
   Truck,
   User,
+  Users,
   X,
 } from 'lucide-react';
 import { api } from './api';
@@ -28,6 +32,7 @@ const RedistributionHub = lazy(() => import('./components/RedistributionHub'));
 const InventoryData = lazy(() => import('./components/InventoryData'));
 const ChefWorkspace = lazy(() => import('./components/ChefWorkspace'));
 const NgoCoordinatorWorkspace = lazy(() => import('./components/NgoCoordinatorWorkspace'));
+const AdminWorkspace = lazy(() => import('./components/AdminWorkspace'));
 
 function TabSkeleton() {
   return (
@@ -57,6 +62,13 @@ const CHEF_NAV_ITEMS = [
   { id: 'chef_handover', label: 'Leftover Handover', icon: ClipboardCheck },
 ];
 
+const ADMIN_NAV_ITEMS = [
+  { id: 'admin_system', label: 'System Console', icon: ShieldCheck },
+  { id: 'admin_users', label: 'Users & Roles', icon: Users },
+  { id: 'admin_ml', label: 'AI Engine', icon: Brain },
+  { id: 'admin_audit', label: 'Audit & Alerts', icon: Activity },
+];
+
 const NGO_NAV_ITEMS = [
   { id: 'ngo_queue', label: 'Rescue Queue', icon: HeartHandshake },
   { id: 'ngo_pickups', label: 'Active Pickups', icon: Truck },
@@ -64,19 +76,20 @@ const NGO_NAV_ITEMS = [
 ];
 
 const roleToWorkspace = (role) => {
+  if (role === 'Admin') return 'admin';
   if (role === 'Chef') return 'chef';
   if (role === 'NGO Coordinator') return 'ngo';
   return 'manager';
 };
 
 const defaultTabForWorkspace = (mode) => {
+  if (mode === 'admin') return 'admin_system';
   if (mode === 'chef') return 'chef_prep';
   if (mode === 'ngo') return 'ngo_queue';
   return 'overview';
 };
 
 export default function App() {
-  const [workspaceMode, setWorkspaceMode] = useState('manager');
   const [activeTab, setActiveTab] = useState('overview');
   const [preferredSlot, setPreferredSlot] = useState('Lunch');
   const [feedbackSubTab, setFeedbackSubTab] = useState('log');
@@ -148,7 +161,6 @@ export default function App() {
       .then((res) => {
         if (res.user?.verified) {
           const nextWorkspace = roleToWorkspace(res.user.role);
-          setWorkspaceMode(nextWorkspace);
           setActiveTab(defaultTabForWorkspace(nextWorkspace));
           setCurrentUser(res.user);
           localStorage.setItem('nourish_auth_user', JSON.stringify(res.user));
@@ -189,7 +201,6 @@ export default function App() {
     localStorage.setItem('nourish_auth_token', token);
     localStorage.setItem('nourish_auth_user', JSON.stringify(user));
     const nextWorkspace = roleToWorkspace(user?.role);
-    setWorkspaceMode(nextWorkspace);
     setActiveTab(defaultTabForWorkspace(nextWorkspace));
     setCurrentUser(user);
   };
@@ -232,23 +243,15 @@ export default function App() {
   }, []);
 
   const isManagerOrAdmin = currentUser?.role === 'Kitchen Manager' || currentUser?.role === 'Admin';
-  const effectiveWorkspace = isManagerOrAdmin ? workspaceMode : roleToWorkspace(currentUser?.role);
+  const effectiveWorkspace = roleToWorkspace(currentUser?.role);
   const currentNavItems =
-    effectiveWorkspace === 'chef'
+    effectiveWorkspace === 'admin'
+      ? ADMIN_NAV_ITEMS
+      : effectiveWorkspace === 'chef'
       ? CHEF_NAV_ITEMS
       : effectiveWorkspace === 'ngo'
       ? NGO_NAV_ITEMS
       : MANAGER_NAV_ITEMS;
-
-  const switchWorkspace = useCallback(
-    (mode) => {
-      if (!isManagerOrAdmin) return;
-      setWorkspaceMode(mode);
-      setActiveTab(defaultTabForWorkspace(mode));
-      setMobileMenuOpen(false);
-    },
-    [isManagerOrAdmin]
-  );
 
   const liveSurplusCount = overview?.kpis?.eligible_surplus_servings_live || 0;
 
@@ -297,7 +300,13 @@ export default function App() {
                 Nourish AI
               </span>
               <span className="text-[10px] font-semibold uppercase tracking-wider text-teal-700 block mt-0.5">
-                {effectiveWorkspace === 'chef' ? 'Chef KDS' : effectiveWorkspace === 'ngo' ? 'NGO Hub' : 'Kitchen Ops'}
+                {effectiveWorkspace === 'admin'
+                  ? 'Admin Console'
+                  : effectiveWorkspace === 'chef'
+                  ? 'Chef KDS'
+                  : effectiveWorkspace === 'ngo'
+                  ? 'NGO Hub'
+                  : 'Kitchen Ops'}
               </span>
             </div>
           </button>
@@ -331,31 +340,6 @@ export default function App() {
 
           {/* Right Auth & System Controls */}
           <div className="flex items-center gap-1.5 shrink-0">
-            {isManagerOrAdmin && (
-              <div
-                title="Switch portal view for live role demo"
-                className="hidden sm:inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/80 text-[11px] font-semibold shrink-0"
-              >
-                {[
-                  { id: 'manager', label: 'Manager' },
-                  { id: 'chef', label: 'Chef' },
-                  { id: 'ngo', label: 'NGO' },
-                ].map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    onClick={() => switchWorkspace(w.id)}
-                    className={`px-2 py-1 rounded-lg whitespace-nowrap transition ${
-                      effectiveWorkspace === w.id
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {w.label}
-                  </button>
-                ))}
-              </div>
-            )}
             {currentUser ? (
               <div className="flex items-center gap-1.5">
                 <div
@@ -452,26 +436,6 @@ export default function App() {
         {/* Mobile Dropdown Navigation */}
         {mobileMenuOpen && (
           <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2.5">
-            {isManagerOrAdmin && (
-              <div className="flex sm:hidden items-center gap-1 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
-                {[
-                  { id: 'manager', label: 'Manager' },
-                  { id: 'chef', label: 'Chef' },
-                  { id: 'ngo', label: 'NGO' },
-                ].map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    onClick={() => switchWorkspace(w.id)}
-                    className={`flex-1 py-1.5 rounded-lg transition ${
-                      effectiveWorkspace === w.id ? 'bg-slate-900 text-white' : 'text-slate-600'
-                    }`}
-                  >
-                    {w.label}
-                  </button>
-                ))}
-              </div>
-            )}
             <div className="grid grid-cols-2 gap-2">
               {currentNavItems.map((item) => {
                 const Icon = item.icon;
@@ -524,6 +488,29 @@ export default function App() {
         className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 animate-fade-up"
       >
         <Suspense fallback={<TabSkeleton />}>
+          {effectiveWorkspace === 'admin' && (
+            <AdminWorkspace
+              initialTab={
+                activeTab === 'admin_users'
+                  ? 'users'
+                  : activeTab === 'admin_ml'
+                  ? 'ml'
+                  : activeTab === 'admin_audit'
+                  ? 'audit'
+                  : 'system'
+              }
+              currentUser={currentUser}
+              health={health}
+              overview={overview}
+              alerts={kitchenAlerts}
+              onTabChange={(t) => setActiveTab(`admin_${t}`)}
+              onOpenKitchenAlerts={() => setAlertsPanelOpen(true)}
+              onResetDemo={handleResetDemo}
+              resetting={resetting}
+              onDataUpdated={refreshGlobal}
+            />
+          )}
+
           {effectiveWorkspace === 'chef' && (
             <ChefWorkspace
               initialTab={activeTab === 'chef_handover' ? 'handover' : 'prep'}
