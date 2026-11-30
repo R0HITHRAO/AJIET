@@ -191,3 +191,92 @@ def test_rbac_allows_chef_handover_logs_and_blocks_admin_mutations():
                     headers={"Authorization": f"Bearer {mgr_reg.json()['access_token']}"},
                 )
             db_manager.collection("users").delete_many({"email": mgr_email})
+
+
+def test_admin_user_management_is_restricted_strictly_to_admin():
+    admin_email = "sys_admin_rbac@example.org"
+    mgr_email = "mgr_non_admin@example.org"
+    chef_email = "chef_non_admin@example.org"
+    ngo_email = "ngo_non_admin@example.org"
+    emails = [admin_email, mgr_email, chef_email, ngo_email]
+    db_manager.collection("users").delete_many({"email": {"$in": emails}})
+    try:
+        with TestClient(app) as client:
+            admin_reg = client.post(
+                "/api/auth/register",
+                json={
+                    "name": "Root Admin",
+                    "email": admin_email,
+                    "password": "SafePassword123",
+                    "role": "Admin",
+                },
+            )
+            mgr_reg = client.post(
+                "/api/auth/register",
+                json={
+                    "name": "Ops Manager",
+                    "email": mgr_email,
+                    "password": "SafePassword123",
+                    "role": "Kitchen Manager",
+                },
+            )
+            chef_reg = client.post(
+                "/api/auth/register",
+                json={
+                    "name": "Line Chef",
+                    "email": chef_email,
+                    "password": "SafePassword123",
+                    "role": "Chef",
+                },
+            )
+            ngo_reg = client.post(
+                "/api/auth/register",
+                json={
+                    "name": "NGO Lead",
+                    "email": ngo_email,
+                    "password": "SafePassword123",
+                    "role": "NGO Coordinator",
+                },
+            )
+            assert admin_reg.status_code == 200
+            assert mgr_reg.status_code == 200
+            assert chef_reg.status_code == 200
+            assert ngo_reg.status_code == 200
+
+            admin_headers = {"Authorization": f"Bearer {admin_reg.json()['access_token']}"}
+            for non_admin_reg in (mgr_reg, chef_reg, ngo_reg):
+                h = {"Authorization": f"Bearer {non_admin_reg.json()['access_token']}"}
+                assert client.get("/api/admin/users", headers=h).status_code == 403
+
+            res_list = client.get("/api/admin/users", headers=admin_headers)
+            assert res_list.status_code == 200
+            target_chef = next(u for u in res_list.json()["users"] if u["email"] == chef_email)
+
+            # Admin cannot demote themselves
+            self_id = admin_reg.json()["user"]["user_id"]
+            assert (
+                client.patch(
+                    f"/api/admin/users/{self_id}/role",
+                    json={"role": "Chef"},
+                    headers=admin_headers,
+                ).status_code
+                == 400
+            )
+
+            # Admin promotes Chef -> Kitchen Manager cleanly
+            res_patch = client.patch(
+                f"/api/admin/users/{target_chef['user_id']}/role",
+                json={"role": "Kitchen Manager"},
+                headers=admin_headers,
+            )
+            assert res_patch.status_code == 200
+            assert res_patch.json()["user"]["role"] == "Kitchen Manager"
+
+            # Admin can remove a non-self user
+            res_del = client.delete(
+                f"/api/admin/users/{target_chef['user_id']}", headers=admin_headers
+            )
+            assert res_del.status_code == 200
+            assert res_del.json()["deleted"] is True
+    finally:
+        db_manager.collection("users").delete_many({"email": {"$in": emails}})
