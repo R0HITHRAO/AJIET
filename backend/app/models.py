@@ -191,3 +191,7 @@ class KitchenAlertRespondRequest(BaseModel):
     )
     batches_requested: int = Field(default=1, ge=0, le=20)
     manager_note: str = Field(default="", max_length=240)
+
+
+class AdminUserRoleUpdateRequest(BaseModel):
+    role: Literal["Kitchen Manager", "Chef", "NGO Coordinator", "Admin"]
