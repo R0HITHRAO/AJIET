@@ -72,10 +72,14 @@ export default function AuthModal({ isOpen, initialMode = 'login', locked = fals
 
   const handleRegister = async (e) => {
     e.preventDefault();
+    if (regForm.name.trim().length < 2) {
+      setError('Please enter your full name (at least 2 characters).');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
-      const res = await api.register(regForm);
+      const res = await api.register({ ...regForm, name: regForm.name.trim() });
       onAuthSuccess(res.access_token, res.user);
       onClose?.();
     } catch (err) {
@@ -276,6 +280,7 @@ export default function AuthModal({ isOpen, initialMode = 'login', locked = fals
                   <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     required
+                    minLength={2}
                     type="text"
                     placeholder="e.g., Aneesh Acharya"
                     value={regForm.name}
@@ -307,9 +312,9 @@ export default function AuthModal({ isOpen, initialMode = 'login', locked = fals
                     className="field-control text-xs"
                   >
                     <option value="Kitchen Manager">Kitchen Manager</option>
-                    <option value="Chef">Chef (Kitchen Execution)</option>
+                    <option value="Chef">Chef</option>
                     <option value="NGO Coordinator">NGO Coordinator</option>
-                    <option value="Admin">Admin</option>
+                    <option value="Admin">System Admin</option>
                   </select>
                 </div>
                 <div>
