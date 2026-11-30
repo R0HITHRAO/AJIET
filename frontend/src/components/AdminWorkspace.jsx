@@ -17,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api } from '../api';
+import AnimatedNumber from './AnimatedNumber';
 
 const ROLE_OPTIONS = ['Admin', 'Kitchen Manager', 'Chef', 'NGO Coordinator'];
 
@@ -181,7 +182,7 @@ export default function AdminWorkspace({
     <div className="space-y-6">
       {/* Admin Hero Governance Banner */}
       <section className="module-banner">
-        <div className="hero-grid-overlay" />
+        <div className="absolute inset-0 hero-grid-overlay pointer-events-none opacity-65" />
         <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold uppercase tracking-wider text-teal-200">
@@ -202,7 +203,7 @@ export default function AdminWorkspace({
               type="button"
               onClick={loadAdminConsole}
               disabled={loading}
-              className="btn-secondary bg-white/10! text-white! border-white/20! hover:bg-white/15!"
+              className="btn-secondary !bg-white/10 !text-white !border-white/20 hover:!bg-white/15"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               Refresh Telemetry
@@ -211,7 +212,7 @@ export default function AdminWorkspace({
               type="button"
               onClick={handleRetrain}
               disabled={retraining}
-              className="btn-primary bg-teal-500! hover:bg-teal-400! text-slate-950! font-bold"
+              className="btn-primary !bg-teal-500 hover:!bg-teal-400 !text-slate-950 font-bold"
             >
               <Brain className={`w-4 h-4 ${retraining ? 'animate-pulse' : ''}`} />
               {retraining ? 'Retraining AI...' : 'Retrain AI Model'}
@@ -221,7 +222,7 @@ export default function AdminWorkspace({
                 type="button"
                 onClick={onResetDemo}
                 disabled={resetting}
-                className="btn-secondary bg-amber-500/15! text-amber-200! border-amber-400/30! hover:bg-amber-500/25!"
+                className="btn-secondary !bg-amber-500/15 !text-amber-200 !border-amber-400/30 hover:!bg-amber-500/25"
               >
                 <RotateCcw className={`w-4 h-4 ${resetting ? 'animate-spin' : ''}`} />
                 Reset Sandbox
@@ -307,7 +308,7 @@ export default function AdminWorkspace({
                 <Users className="w-4 h-4 text-indigo-600" />
               </div>
               <div className="text-2xl font-extrabold text-slate-900 stat-value mt-2">
-                {usersData.total || 0}
+                <AnimatedNumber value={usersData.total || 0} />
               </div>
               <p className="text-xs text-slate-500 mt-1">
                 {usersData.role_counts?.Admin || 0} Admin &bull;{' '}
@@ -326,8 +327,13 @@ export default function AdminWorkspace({
                 v{mlStats.model_version ?? 1}
               </div>
               <p className="text-xs text-slate-500 mt-1">
-                {mlStats.mae ? `MAE ${mlStats.mae} meals` : 'Trained & ready'} &bull;{' '}
-                {mlStats.r2 ? `R² ${mlStats.r2}` : 'XGBoost + Ridge'}
+                {mlStats.metrics?.ensemble?.mae
+                  ? `MAE ${mlStats.metrics.ensemble.mae} meals`
+                  : 'Trained & ready'}{' '}
+                &bull;{' '}
+                {mlStats.metrics?.ensemble?.r2
+                  ? `R² ${mlStats.metrics.ensemble.r2}`
+                  : 'XGBoost + RF'}
               </p>
             </div>
 
@@ -351,10 +357,11 @@ export default function AdminWorkspace({
                 <Truck className="w-4 h-4 text-amber-600" />
               </div>
               <div className="text-2xl font-extrabold text-slate-900 stat-value mt-2">
-                {kpis.ngo_partners_count ?? 6} NGOs
+                <AnimatedNumber value={kpis.active_ngo_partners ?? kpis.ngo_partners_count ?? 6} suffix=" NGOs" />
               </div>
               <p className="text-xs text-slate-500 mt-1">
-                {kpis.meals_rescued_total ?? 0} rescued &bull; {pendingAlertsCount} open alerts
+                <AnimatedNumber value={kpis.meals_redistributed ?? kpis.meals_rescued_total ?? 0} /> rescued &bull;{' '}
+                {pendingAlertsCount} open alerts
               </p>
             </div>
           </div>
@@ -545,16 +552,27 @@ export default function AdminWorkspace({
                 </tr>
               </thead>
               <tbody>
-                {modelRuns.map((run, idx) => (
-                  <tr key={run.run_id || idx}>
-                    <td className="font-bold text-slate-900 stat-value">v{run.model_version ?? idx + 1}</td>
-                    <td className="text-xs text-slate-600">{run.reason || 'scheduled'}</td>
-                    <td className="stat-value text-xs text-slate-700">{run.samples ?? '—'}</td>
-                    <td className="stat-value text-xs font-semibold text-teal-700">{run.mae ?? '—'}</td>
-                    <td className="stat-value text-xs font-semibold text-indigo-700">{run.r2 ?? '—'}</td>
-                    <td className="text-xs text-slate-500">{run.trained_at || 'Recent'}</td>
-                  </tr>
-                ))}
+                {modelRuns.map((run, idx) => {
+                  const ens = run.metrics?.ensemble || {};
+                  return (
+                    <tr key={run.run_id || run._id || idx}>
+                      <td className="font-bold text-slate-900 stat-value">
+                        v{run.version ?? run.model_version ?? idx + 1}
+                      </td>
+                      <td className="text-xs text-slate-600">{run.reason || 'scheduled'}</td>
+                      <td className="stat-value text-xs text-slate-700">
+                        {run.training_samples ?? run.samples ?? '—'}
+                      </td>
+                      <td className="stat-value text-xs font-semibold text-teal-700">
+                        {ens.mae ?? run.mae ?? '—'}
+                      </td>
+                      <td className="stat-value text-xs font-semibold text-indigo-700">
+                        {ens.r2 ?? run.r2 ?? '—'}
+                      </td>
+                      <td className="text-xs text-slate-500">{run.trained_at || 'Recent'}</td>
+                    </tr>
+                  );
+                })}
                 {modelRuns.length === 0 && (
                   <tr>
                     <td colSpan={6} className="text-center py-8 text-xs text-slate-500">
@@ -592,7 +610,7 @@ export default function AdminWorkspace({
                 <div key={a.alert_id} className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 text-xs">
                   <div className="flex items-center justify-between gap-2 font-semibold text-slate-900">
                     <span>
-                      {a.dish_name} ({a.meal_slot})
+                      {a.menu_item_name || a.dish_name || 'Dish Alert'} ({a.meal_slot})
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px]">
                       {a.status}
@@ -600,7 +618,7 @@ export default function AdminWorkspace({
                   </div>
                   <p className="text-slate-600 mt-1">
                     Remaining stock: <strong>{a.remaining_servings}</strong> servings &bull; Raised by{' '}
-                    {a.created_by || 'Chef'}
+                    {a.reported_by || a.created_by || 'Chef'}
                   </p>
                   {a.remaining_customers != null && (
                     <p className="text-teal-800 mt-1 font-medium">
@@ -622,7 +640,10 @@ export default function AdminWorkspace({
             </h2>
             <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
               {redistributions.slice(0, 12).map((r) => (
-                <div key={r.dispatch_id} className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 text-xs">
+                <div
+                  key={r.redistribution_id || r.dispatch_id}
+                  className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 text-xs"
+                >
                   <div className="flex items-center justify-between gap-2 font-semibold text-slate-900">
                     <span>{r.ngo_name}</span>
                     <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px]">
@@ -630,7 +651,9 @@ export default function AdminWorkspace({
                     </span>
                   </div>
                   <p className="text-slate-600 mt-1">
-                    {r.dish_name} &bull; <strong>{r.servings}</strong> servings ({r.meal_slot})
+                    {r.menu_item_name || r.dish_name || 'Surplus Batch'} &bull;{' '}
+                    <strong>{r.servings_delivered ?? r.servings ?? 0}</strong> servings &bull;{' '}
+                    {r.distance_km != null ? `${r.distance_km} km` : r.transport_mode || 'Dispatched'}
                   </p>
                 </div>
               ))}
