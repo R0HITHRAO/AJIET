@@ -1,6 +1,31 @@
 const BASE = '/api';
 const PUBLIC_PREFIXES = ['/health', '/auth/login', '/auth/register', '/auth/forgot-password', '/auth/verify-otp', '/auth/reset-password', '/auth/email-status'];
 
+function formatErrorDetail(detail, fallback) {
+  if (!detail) return fallback;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    const parts = detail
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        if (item && typeof item === 'object') {
+          const field = Array.isArray(item.loc)
+            ? item.loc.filter((seg) => seg !== 'body').join('.')
+            : '';
+          const msg = item.msg || item.message || JSON.stringify(item);
+          return field ? `${field}: ${msg}` : msg;
+        }
+        return String(item);
+      })
+      .filter(Boolean);
+    return parts.length > 0 ? parts.join('; ') : fallback;
+  }
+  if (typeof detail === 'object') {
+    return detail.msg || detail.message || JSON.stringify(detail);
+  }
+  return String(detail);
+}
+
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
   const token = localStorage.getItem('nourish_auth_token');
@@ -12,7 +37,7 @@ async function request(path, options = {}) {
     let message = `Request failed (${res.status})`;
     try {
       const err = await res.json();
-      message = err.detail || err.message || message;
+      message = formatErrorDetail(err.detail ?? err.message, message);
     } catch {
       // ignore non-json error body
     }
@@ -139,6 +164,15 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
     }),
+  getAdminUsers: () => request('/admin/users'),
+  updateAdminUserRole: (userId, role) =>
+    request(`/admin/users/${encodeURIComponent(userId)}/role`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role }),
+    }),
+  deleteAdminUser: (userId) =>
+    request(`/admin/users/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
   resetDemo: () => request('/admin/reset-demo', { method: 'POST' }),
   register: (payload) =>
     request('/auth/register', {
