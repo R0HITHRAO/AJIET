@@ -28,6 +28,7 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react';
+import AnimatedNumber from './AnimatedNumber';
 
 const SLOT_META = {
   Breakfast: { icon: Coffee, time: '07:30 – 09:30', badge: 'text-amber-700 bg-amber-50 border-amber-200/80' },
@@ -67,8 +68,8 @@ export default memo(function OverviewDashboard({
       {/* 1. Architectural Hero Banner */}
       <section className="relative overflow-hidden rounded-3xl hero-mesh text-white p-7 sm:p-10 shadow-[0_24px_60px_-15px_rgba(11,18,34,0.58)] border border-slate-700/60">
         <div className="absolute inset-0 hero-grid-overlay pointer-events-none opacity-65" />
-        <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-teal-400/20 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-amber-400/12 blur-3xl pointer-events-none" />
+        <div className="animate-orb-a absolute -top-24 -right-24 w-72 h-72 rounded-full bg-teal-400/20 blur-3xl pointer-events-none" />
+        <div className="animate-orb-b absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-amber-400/12 blur-3xl pointer-events-none" />
 
         <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5">
@@ -111,17 +112,17 @@ export default memo(function OverviewDashboard({
             <div className="pt-1 flex flex-wrap items-center gap-3">
               <button
                 onClick={() => onSelectSlot?.('Lunch')}
-                className="h-11 px-5 rounded-xl bg-white text-slate-950 hover:bg-teal-50 active:scale-[0.985] text-sm font-bold inline-flex items-center gap-2 shadow-[0_8px_22px_-6px_rgba(255,255,255,0.32)] transition-all"
+                className="group h-11 px-5 rounded-xl bg-white text-slate-950 hover:bg-teal-50 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] text-sm font-bold inline-flex items-center gap-2 shadow-[0_8px_22px_-6px_rgba(255,255,255,0.32)] transition-all duration-200"
               >
-                <ChefHat className="w-4 h-4 text-teal-700" />
+                <ChefHat className="w-4 h-4 text-teal-700 group-hover:-rotate-6 transition-transform" />
                 Plan Next Meal
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
               <button
                 onClick={() => onNavigate('redistribution')}
-                className="h-11 px-5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] active:scale-[0.985] backdrop-blur-md border border-white/20 text-white text-sm font-semibold inline-flex items-center gap-2 transition-all"
+                className="group h-11 px-5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] backdrop-blur-md border border-white/20 text-white text-sm font-semibold inline-flex items-center gap-2 transition-all duration-200"
               >
-                <Truck className="w-4 h-4 text-amber-300" />
+                <Truck className="w-4 h-4 text-amber-300 group-hover:translate-x-0.5 transition-transform" />
                 Rescue {kpis.eligible_surplus_servings_live} Surplus Servings
               </button>
             </div>
@@ -135,7 +136,7 @@ export default memo(function OverviewDashboard({
                 iconBg: 'bg-teal-400/15 border-teal-300/20',
                 iconColor: 'text-teal-300',
                 label: 'Waste Prevented / mo',
-                value: `${kpis.monthly_waste_prevented_kg.toLocaleString()} kg`,
+                valueNode: <AnimatedNumber value={kpis.monthly_waste_prevented_kg} decimals={1} suffix=" kg" />,
                 sub: `${kpis.waste_reduction_pct}% reduction vs baseline`,
               },
               {
@@ -143,7 +144,9 @@ export default memo(function OverviewDashboard({
                 iconBg: 'bg-sky-400/15 border-sky-300/20',
                 iconColor: 'text-sky-300',
                 label: 'Cost Saved / mo',
-                value: `₹${Math.round(kpis.monthly_cost_saved_inr).toLocaleString('en-IN')}`,
+                valueNode: (
+                  <AnimatedNumber value={Math.round(kpis.monthly_cost_saved_inr)} locale="en-IN" prefix="₹" />
+                ),
                 sub: `${kpis.meal_sufficiency_pct}% meal sufficiency`,
               },
               {
@@ -151,7 +154,7 @@ export default memo(function OverviewDashboard({
                 iconBg: 'bg-amber-400/15 border-amber-300/20',
                 iconColor: 'text-amber-300',
                 label: 'Meals Rescued',
-                value: kpis.meals_redistributed.toLocaleString(),
+                valueNode: <AnimatedNumber value={kpis.meals_redistributed} />,
                 sub: `${kpis.active_ngo_partners} active NGO partners`,
               },
               {
@@ -159,7 +162,7 @@ export default memo(function OverviewDashboard({
                 iconBg: 'bg-emerald-400/15 border-emerald-300/20',
                 iconColor: 'text-emerald-300',
                 label: 'CO₂ Avoided',
-                value: `${kpis.co2_avoided_kg.toLocaleString()} kg`,
+                valueNode: <AnimatedNumber value={kpis.co2_avoided_kg} decimals={1} suffix=" kg" />,
                 sub: `Model v${ml?.model_version || 1} active`,
               },
             ].map((tile) => {
@@ -173,7 +176,7 @@ export default memo(function OverviewDashboard({
                     <span className="truncate">{tile.label}</span>
                   </div>
                   <p className="mt-2.5 font-display text-2xl font-extrabold stat-value tracking-tight">
-                    {tile.value}
+                    {tile.valueNode}
                   </p>
                   <p className="text-[11px] text-slate-300/80 mt-0.5 truncate">{tile.sub}</p>
                 </div>
