@@ -12,6 +12,15 @@
   --shadow-hover: 0 16px 34px -12px rgba(11, 18, 34, 0.16), 0 2px 8px -2px rgba(15, 23, 42, 0.06);
 }
 
+html.dark {
+  color-scheme: dark;
+  --bg-canvas: #070d19;
+  --bg-surface: #0f172a;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --shadow-card: 0 1px 2px rgba(2, 6, 23, 0.45), 0 10px 28px -12px rgba(2, 6, 23, 0.72);
+  --shadow-hover: 0 18px 36px -12px rgba(2, 6, 23, 0.85), 0 0 0 1px rgba(20, 184, 166, 0.25);
+}
+
 @layer base {
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -22,6 +31,14 @@
       radial-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px);
     background-size: 100% 100%, 100% 100%, 24px 24px;
     color: #0f172a;
+  }
+
+  html.dark body {
+    background-image:
+      radial-gradient(65% 42% at 50% 0%, rgba(20, 184, 166, 0.12) 0%, transparent 70%),
+      radial-gradient(40% 32% at 88% 4%, rgba(245, 158, 11, 0.06) 0%, transparent 70%),
+      radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    color: #f1f5f9;
   }
 
   h1, h2, h3, .font-display {
@@ -35,6 +52,11 @@
     border: 1px solid var(--border-subtle);
     border-radius: 1.125rem;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--shadow-card);
+  }
+
+  html.dark .card-surface,
+  html.dark .card-interactive {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), var(--shadow-card);
   }
 
   .card-interactive {
@@ -64,16 +86,31 @@
   }
 
   .btn-primary {
-    @apply h-10 px-4 rounded-xl bg-gradient-to-b from-teal-600 to-teal-700 hover:from-teal-500 hover:to-teal-700
-           active:scale-[0.985] text-white text-sm font-semibold inline-flex items-center justify-center gap-2
+    @apply relative overflow-hidden h-10 px-4 rounded-xl bg-gradient-to-b from-teal-600 to-teal-700 hover:from-teal-500 hover:to-teal-700
+           hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] text-white text-sm font-semibold inline-flex items-center justify-center gap-2
            shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_3px_10px_-3px_rgba(13,148,136,0.48)]
-           transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none;
+           hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_18px_-4px_rgba(13,148,136,0.52)]
+           transition-all duration-200 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.24) 50%, transparent 80%);
+    transform: translateX(-120%);
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .btn-primary:hover::after {
+    transform: translateX(120%);
   }
 
   .btn-secondary {
     @apply h-10 px-3.5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300
-           active:scale-[0.985] text-slate-700 text-sm font-semibold inline-flex items-center justify-center gap-2
-           shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-150;
+           hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985] text-slate-700 text-sm font-semibold inline-flex items-center justify-center gap-2
+           shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_6px_14px_-6px_rgba(15,23,42,0.14)] transition-all duration-200;
   }
 
   .segmented-track {
@@ -81,12 +118,14 @@
   }
 
   .segmented-pill {
-    @apply px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150;
+    @apply px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200;
   }
 
   .kpi-tile {
     @apply p-4 rounded-2xl bg-white/[0.06] hover:bg-white/[0.11] backdrop-blur-xl
-           border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition-all duration-200;
+           border border-white/[0.12] hover:border-teal-300/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]
+           transition-all duration-200 hover:-translate-y-0.5;
+    animation: cardRiseIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   .module-banner {
@@ -96,10 +135,51 @@
       radial-gradient(58% 105% at 96% 8%, rgba(20, 184, 166, 0.24) 0%, transparent 64%),
       radial-gradient(45% 80% at 8% 95%, rgba(245, 158, 11, 0.1) 0%, transparent 62%),
       linear-gradient(135deg, #0b1222 0%, #111c33 52%, #0e2a36 100%);
+    animation: bannerReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   .stat-card {
     @apply card-surface p-5 relative overflow-hidden;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 0.2s ease;
+    animation: cardRiseIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(13, 148, 136, 0.3);
+    box-shadow: var(--shadow-hover);
+  }
+
+  .grid > .stat-card:nth-child(2),
+  .grid > .kpi-tile:nth-child(2),
+  .grid > .card-interactive:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  .grid > .stat-card:nth-child(3),
+  .grid > .kpi-tile:nth-child(3),
+  .grid > .card-interactive:nth-child(3) {
+    animation-delay: 90ms;
+  }
+
+  .grid > .stat-card:nth-child(4),
+  .grid > .kpi-tile:nth-child(4),
+  .grid > .card-interactive:nth-child(4) {
+    animation-delay: 135ms;
+  }
+
+  .grid > .stat-card:nth-child(5),
+  .grid > .kpi-tile:nth-child(5),
+  .grid > .card-interactive:nth-child(5) {
+    animation-delay: 180ms;
+  }
+
+  .grid > .stat-card:nth-child(6),
+  .grid > .kpi-tile:nth-child(6),
+  .grid > .card-interactive:nth-child(6) {
+    animation-delay: 225ms;
   }
 }
 
@@ -123,6 +203,28 @@
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bannerReveal {
+  from {
+    opacity: 0;
     transform: translateY(8px);
   }
   to {
@@ -134,7 +236,7 @@
 @keyframes modalScaleIn {
   from {
     opacity: 0;
-    transform: scale(0.97) translateY(6px);
+    transform: scale(0.95) translateY(10px);
   }
   to {
     opacity: 1;
@@ -142,12 +244,95 @@
   }
 }
 
+@keyframes orbFloatA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-18px, 14px, 0) scale(1.06);
+  }
+}
+
+@keyframes orbFloatB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(20px, -14px, 0) scale(1.05);
+  }
+}
+
+@keyframes radarSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes radarSonar {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
 .animate-fade-up {
-  animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .animate-modal-in {
-  animation: modalScaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: modalScaleIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-orb-a {
+  animation: orbFloatA 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-orb-b {
+  animation: orbFloatB 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.radar-sweep {
+  animation: radarSpin 6.5s linear infinite;
+  will-change: transform;
+}
+
+.radar-ping {
+  animation: radarSonar 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.card-interactive {
+  animation: cardRiseIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-modal-in,
+  .animate-orb-a,
+  .animate-orb-b,
+  .radar-sweep,
+  .radar-ping,
+  .module-banner,
+  .hero-mesh,
+  .hero-grid-overlay,
+  .stat-card,
+  .kpi-tile,
+  .card-interactive {
+    animation: none !important;
+    transition: none !important;
+  }
+  .btn-primary::after {
+    display: none;
+  }
 }
 
 /* Custom Range Sliders */
@@ -238,6 +423,198 @@ select.h-8 {
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.65);
+}
+
+/* Dark Mode Component & Surface Cohesion */
+html.dark .field-label {
+  color: #94a3b8;
+}
+
+html.dark .field-control {
+  background-color: #1e293b;
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #f1f5f9;
+}
+
+html.dark .field-control::placeholder {
+  color: #64748b;
+}
+
+html.dark select.field-control option,
+html.dark select option {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
+html.dark .btn-secondary {
+  background-color: #1e293b;
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+}
+
+html.dark .btn-secondary:hover {
+  background-color: #334155;
+  border-color: rgba(148, 163, 184, 0.38);
+}
+
+html.dark .segmented-track {
+  background-color: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+html.dark .pro-table thead th {
+  border-bottom-color: rgba(148, 163, 184, 0.16);
+  color: #94a3b8;
+}
+
+html.dark .pro-table tbody tr {
+  border-bottom-color: rgba(148, 163, 184, 0.1);
+}
+
+html.dark .pro-table tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.55);
+}
+
+/* Scope dark overrides cleanly across main content, dialogs, and drawers */
+html.dark :where(main, .fixed.inset-0) .bg-white:not([class*='dark:bg-']) {
+  background-color: #131f35;
+}
+
+html.dark :where(main, .fixed.inset-0) [class*='bg-slate-50']:not([class*='dark:bg-']) {
+  background-color: rgba(30, 41, 59, 0.72);
+}
+
+html.dark :where(main, .fixed.inset-0) [class*='bg-slate-100']:not([class*='dark:bg-']),
+html.dark :where(main, .fixed.inset-0) [class*='bg-slate-200/']:not([class*='dark:bg-']) {
+  background-color: #1e293b;
+}
+
+html.dark :where(main, .fixed.inset-0) :is(.text-slate-950, .text-slate-900):not([class*='dark:text-']) {
+  color: #f8fafc;
+}
+
+html.dark :where(main, .fixed.inset-0) .text-slate-800:not([class*='dark:text-']) {
+  color: #e2e8f0;
+}
+
+html.dark :where(main, .fixed.inset-0) .text-slate-700:not([class*='dark:text-']) {
+  color: #cbd5e1;
+}
+
+html.dark :where(main, .fixed.inset-0) :is(.text-slate-600, .text-slate-500, .text-slate-400):not([class*='dark:text-']) {
+  color: #94a3b8;
+}
+
+html.dark :where(main, .fixed.inset-0) :is([class*='border-slate-200'], .border-slate-100, .border-slate-300):not([class*='dark:border-']) {
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+html.dark :where(main, .fixed.inset-0) [class*='bg-teal-50']:not([class*='dark:bg-']) {
+  background-color: rgba(20, 184, 166, 0.14);
+}
+
+html.dark :where(main, .fixed.inset-0) :is([class*='bg-emerald-50'], [class*='bg-emerald-100']):not([class*='dark:bg-']) {
+  background-color: rgba(16, 185, 129, 0.15);
+}
+
+html.dark :where(main, .fixed.inset-0) :is([class*='bg-amber-50'], [class*='bg-amber-100']):not([class*='dark:bg-']) {
+  background-color: rgba(245, 158, 11, 0.15);
+}
+
+html.dark :where(main, .fixed.inset-0) :is([class*='bg-sky-50'], [class*='bg-sky-100']):not([class*='dark:bg-']) {
+  background-color: rgba(56, 189, 248, 0.14);
+}
+
+html.dark :where(main, .fixed.inset-0) :is([class*='bg-rose-50'], [class*='bg-red-50'], [class*='bg-red-100']):not([class*='dark:bg-']) {
+  background-color: rgba(244, 63, 94, 0.16);
+}
+
+html.dark :where(main, .fixed.inset-0) [class*='bg-indigo-50']:not([class*='dark:bg-']) {
+  background-color: rgba(99, 102, 241, 0.16);
+}
+
+html.dark :where(main, .fixed.inset-0) :is(.text-teal-700, .text-teal-800, .text-teal-900):not([class*='dark:text-']) {
+  color: #5eead4;
+}
+
+html.dark :where(main, .fixed.inset-0) :is(.text-emerald-700, .text-emerald-800, .text-emerald-950):not([class*='dark:text-']) {
+  color: #6ee7b7;
+}
+
+html.dark :where(main, .fixed.inset-0) :is(.text-amber-700, .text-amber-800, .text-amber-900):not([class*='dark:text-']) {
+  color: #fcd34d;
+}
+
+html.dark :where(main, .fixed.inset-0) :is(.text-sky-700, .text-sky-800):not([class*='dark:text-']) {
+  color: #7dd3fc;
+}
+
+html.dark :where(main, .fixed.inset-0) :is(.text-rose-700, .text-rose-800, .text-red-700, .text-red-800):not([class*='dark:text-']) {
+  color: #fda4af;
+}
+
+html.dark :where(main, .fixed.inset-0) :is(.text-indigo-700, .text-indigo-800):not([class*='dark:text-']) {
+  color: #a5b4fc;
+}
+
+html.dark :where(main, .fixed.inset-0) :is([class*='border-teal-'], [class*='border-emerald-'], [class*='border-amber-'], [class*='border-sky-'], [class*='border-rose-'], [class*='border-red-'], [class*='border-indigo-']):not([class*='dark:border-']) {
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+html.dark .recharts-cartesian-grid line {
+  stroke: rgba(148, 163, 184, 0.14) !important;
+}
+
+html.dark .recharts-cartesian-axis-tick-value,
+html.dark .recharts-label-list text {
+  fill: #94a3b8 !important;
+}
+
+html.dark .recharts-legend-item-text {
+  color: #cbd5e1 !important;
+}
+
+html.dark .recharts-default-tooltip {
+  background-color: #0f172a !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .recharts-tooltip-label {
+  color: #f8fafc !important;
+}
+
+/* Preserve dark banners, radar panel, and hero white CTAs cleanly */
+html.dark .module-banner a.bg-white,
+html.dark .module-banner button.bg-white,
+html.dark section.hero-mesh a.bg-white,
+html.dark section.hero-mesh button.bg-white {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+html.dark .module-banner .text-slate-300,
+html.dark .hero-mesh .text-slate-300,
+html.dark .hero-mesh .text-slate-400 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .module-banner .text-teal-200,
+html.dark .hero-mesh .text-teal-200 {
+  color: #99f6e4 !important;
+}
+
+html.dark .module-banner .text-amber-200,
+html.dark .hero-mesh .text-amber-200 {
+  color: #fde68a !important;
+}
+
+html.dark main [class*='bg-[#0b1222]'] {
+  background-color: #0b1222 !important;
+}
+
+html.dark main [class*='bg-[#0b1222]'] .text-slate-400 {
+  color: #94a3b8;
 }
 
 /* Print-clean mode for Safety Handover Slip */
