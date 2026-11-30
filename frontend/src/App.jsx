@@ -11,10 +11,12 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Moon,
   Package,
   RotateCcw,
   ShieldCheck,
   Sprout,
+  Sun,
   Truck,
   User,
   Users,
@@ -104,6 +106,26 @@ export default function App() {
   const [authModalMode, setAuthModalMode] = useState('login');
   const [currentUser, setCurrentUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(() => Boolean(localStorage.getItem('nourish_auth_token')));
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('nourish_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem('nourish_theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const refreshInFlightRef = useRef(false);
 
@@ -270,7 +292,17 @@ export default function App() {
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-slate-100 flex flex-col">
+      <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex flex-col">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          className="fixed top-4 right-4 z-[60] h-9 px-3 rounded-xl border border-white/20 bg-slate-900/75 hover:bg-slate-800/90 text-slate-100 backdrop-blur-md text-xs font-semibold inline-flex items-center gap-1.5 shadow-lg transition"
+        >
+          {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-300" /> : <Moon className="w-3.5 h-3.5 text-teal-300" />}
+          <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+        </button>
         <AuthModal
           locked
           isOpen
@@ -285,7 +317,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col overflow-x-hidden">
       {/* Executive Glass Navigation Bar */}
-      <header className="no-print sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/70 shadow-[0_1px_0_rgba(15,23,42,0.04)]">
+      <header className="no-print sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80 shadow-[0_1px_0_rgba(15,23,42,0.04)] transition-colors">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
           {/* Brand */}
           <button
@@ -296,10 +328,10 @@ export default function App() {
               <Sprout className="w-5 h-5" />
             </div>
             <div className="whitespace-nowrap">
-              <span className="font-display text-base font-extrabold tracking-tight text-slate-900 leading-none block">
+              <span className="font-display text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-none block">
                 Nourish AI
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-teal-700 block mt-0.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400 block mt-0.5">
                 {effectiveWorkspace === 'admin'
                   ? 'Admin Console'
                   : effectiveWorkspace === 'chef'
@@ -312,7 +344,7 @@ export default function App() {
           </button>
 
           {/* Desktop Navigation Pills */}
-          <nav className="hidden lg:flex items-center gap-0.5 bg-slate-100/85 backdrop-blur-sm p-1 rounded-2xl border border-slate-200/75 shadow-[inset_0_1px_1px_rgba(15,23,42,0.03)] shrink-0">
+          <nav className="hidden lg:flex items-center gap-0.5 bg-slate-100/85 dark:bg-slate-800/85 backdrop-blur-sm p-1 rounded-2xl border border-slate-200/75 dark:border-slate-700/80 shadow-[inset_0_1px_1px_rgba(15,23,42,0.03)] shrink-0">
             {currentNavItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -322,11 +354,11 @@ export default function App() {
                   onClick={() => navigateTo(item.id)}
                   className={`px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all duration-150 ${
                     active
-                      ? 'bg-white text-slate-950 shadow-[0_1px_3px_rgba(15,23,42,0.12)] ring-1 ring-slate-900/5'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                      ? 'bg-white dark:bg-slate-900 text-slate-950 dark:text-white shadow-[0_1px_3px_rgba(15,23,42,0.12)] ring-1 ring-slate-900/5 dark:ring-white/10'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/60'
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-teal-700' : 'text-slate-400'}`} />
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400 dark:text-slate-400'}`} />
                   {item.label}
                   {(item.id === 'redistribution' || item.id === 'ngo_queue') && liveSurplusCount > 0 && (
                     <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white leading-none stat-value">
@@ -340,16 +372,25 @@ export default function App() {
 
           {/* Right Auth & System Controls */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-amber-300 inline-flex items-center justify-center shrink-0 transition"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
             {currentUser ? (
               <div className="flex items-center gap-1.5">
                 <div
                   title={`${currentUser.name} (${currentUser.role})`}
-                  className="hidden xl:flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-teal-50/90 border border-teal-200/80 text-xs font-semibold text-slate-900 whitespace-nowrap"
+                  className="hidden xl:flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-teal-50/90 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800/70 text-xs font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap"
                 >
-                  <span className="w-6 h-6 rounded-full bg-slate-900 text-white flex items-center justify-center text-[11px] font-bold shrink-0">
+                  <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-teal-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0">
                     {currentUser.name?.[0]?.toUpperCase() || <User className="w-3 h-3" />}
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white text-teal-700 border border-teal-200/80">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800">
                     {currentUser.role}
                   </span>
                 </div>
@@ -363,11 +404,11 @@ export default function App() {
                       title="Live Chef dish-shortage notifications"
                       className={`h-9 px-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition ${
                         pendingAlerts > 0
-                          ? 'border-amber-300 bg-amber-50 text-amber-900 shadow-xs'
-                          : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-600'
+                          ? 'border-amber-300 bg-amber-50 dark:bg-amber-950/50 dark:border-amber-700 text-amber-900 dark:text-amber-200 shadow-xs'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'
                       }`}
                     >
-                      <BellRing className={`w-3.5 h-3.5 ${pendingAlerts > 0 ? 'text-amber-600 animate-pulse' : 'text-slate-400'}`} />
+                      <BellRing className={`w-3.5 h-3.5 ${pendingAlerts > 0 ? 'text-amber-600 dark:text-amber-400 animate-pulse' : 'text-slate-400'}`} />
                       {(pendingAlerts > 0 || activeAlerts > 0) && (
                         <span
                           className={`px-1.5 py-0.5 text-[10px] rounded-full text-white leading-none stat-value ${
@@ -384,7 +425,7 @@ export default function App() {
                   onClick={handleSignOut}
                   title="Sign out"
                   aria-label="Sign out"
-                  className="hidden sm:inline-flex h-9 w-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 items-center justify-center shrink-0 transition"
+                  className="hidden sm:inline-flex h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 items-center justify-center shrink-0 transition"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
@@ -418,7 +459,7 @@ export default function App() {
                 onClick={handleResetDemo}
                 disabled={resetting}
                 title="Reset demo dataset"
-                className="hidden sm:inline-flex h-9 w-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 items-center justify-center shrink-0 transition"
+                className="hidden sm:inline-flex h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 items-center justify-center shrink-0 transition"
               >
                 <RotateCcw className={`w-3.5 h-3.5 ${resetting ? 'animate-spin' : ''}`} />
               </button>
@@ -426,7 +467,7 @@ export default function App() {
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle navigation menu"
-              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 shrink-0"
+              className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -435,7 +476,7 @@ export default function App() {
 
         {/* Mobile Dropdown Navigation */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2.5">
+          <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
               {currentNavItems.map((item) => {
                 const Icon = item.icon;
@@ -445,7 +486,9 @@ export default function App() {
                     key={item.id}
                     onClick={() => navigateTo(item.id)}
                     className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 ${
-                      active ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-slate-50 text-slate-700'
+                      active
+                        ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -455,8 +498,8 @@ export default function App() {
               })}
             </div>
             {currentUser && (
-              <div className="sm:hidden pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700 truncate">
+              <div className="sm:hidden pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
                   {currentUser.name} ({currentUser.role})
                 </span>
                 <div className="flex items-center gap-2">
@@ -572,12 +615,12 @@ export default function App() {
       </main>
 
       {/* Clean Editorial Footer */}
-      <footer className="no-print border-t border-slate-200/80 bg-white/80 backdrop-blur-sm mt-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+      <footer className="no-print border-t border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm mt-8 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-teal-500" />
             <span>
-              <strong className="text-slate-800 font-semibold">Nourish AI</strong> &bull; Institutional Kitchen &amp;
+              <strong className="text-slate-800 dark:text-slate-200 font-semibold">Nourish AI</strong> &bull; Institutional Kitchen &amp;
               Surplus Redistribution Platform
             </span>
           </div>
